@@ -1,0 +1,202 @@
+body {
+    background: #0a0a0a;
+    color: #ccc;
+    font-family: 'Courier New', monospace;
+    margin: 0;
+    padding: 20px;
+}
+#lobby, #build-phase {
+    max-width: 900px;
+    margin: 50px auto;
+    padding: 30px;
+    background: #1a1a1a;
+    border: 2px solid #8B0000;
+    border-radius: 10px;
+    text-align: center;
+}
+#lobby input, #lobby select {
+    width: 100%;
+    padding: 10px;
+    margin: 10px 0;
+    background: #0a0a0a;
+    border: 1px solid #333;
+    color: #ccc;
+    border-radius: 5px;
+}
+button {
+    padding: 15px 30px;
+    background: #8B0000;
+    border: none;
+    color: white;
+    font-weight: bold;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    margin-top: 20px;
+}
+button:hover { background: #a00000; }
+
+/* Сетка предметов */
+.item-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 15px;
+    padding: 20px;
+    max-height: 500px;
+    overflow-y: auto;
+    background: #0d0d0d;
+    border-radius: 8px;
+    margin: 20px 0;
+}
+.item-card {
+    background: #1a1a1a;
+    border: 2px solid #333;
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s;
+    position: relative;
+}
+.item-card:hover {
+    transform: translateY(-3px);
+    border-color: #8B0000;
+}
+.item-card.selected {
+    border-color: #ffaa00;
+    box-shadow: 0 0 15px rgba(255, 170, 0, 0.5);
+}
+.item-card img {
+    max-width: 64px;
+    max-height: 64px;
+    image-rendering: pixelated;
+}
+.item-name {
+    display: block;
+    font-weight: bold;
+    margin: 5px 0;
+}
+.item-stat {
+    display: block;
+    font-size: 0.8em;
+    color: #aaa;
+}
+
+/* Тултипы */
+.tooltip .tooltip-text {
+    visibility: hidden;
+    width: 180px;
+    background-color: #0a0a0a;
+    color: #ccc;
+    text-align: left;
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid #8B0000;
+    position: absolute;
+    z-index: 10;
+    bottom: 125%;
+    left: 50%;
+    margin-left: -90px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    font-size: 0.9em;
+}
+.tooltip:hover .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* Арена */
+#arena {
+    max-width: 900px;
+    margin: 0 auto;
+    background: #1a1a1a;
+    border: 2px solid #8B0000;
+    border-radius: 10px;
+    padding: 20px;
+}
+.fighters {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+.fighter {
+    width: 45%;
+    padding: 15px;
+    background: #0d0d0d;
+    border: 1px solid #333;
+    border-radius: 8px;
+}
+.vs {
+    font-size: 24px;
+    color: #8B0000;
+    font-weight: bold;
+}
+.hp-bar {
+    height: 20px;
+    background: #2a0000;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 5px 0;
+}
+.hp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #8B0000, #ff0000);
+}
+.mp-bar {
+    height: 10px;
+    background: #001a2a;
+    border-radius: 5px;
+    overflow: hidden;
+    margin: 5px 0;
+}
+.mp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0044cc, #0088ff);
+}
+.actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+.btn {
+    flex: 1;
+    padding: 15px;
+    background: #1a1a1a;
+    border: 2px solid #333;
+    border-radius: 8px;
+    color: #ccc;
+    font-size: 16px;
+    font-weight: bold;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+.btn.attack { border-color: #8B0000; }
+.btn.defend { border-color: #0044cc; }
+.btn.skip { border-color: #666; }
+.log {
+    margin-top: 20px;
+    padding: 10px;
+    background: #0a0a0a;
+    border: 1px solid #333;
+    border-radius: 5px;
+    height: 120px;
+    overflow-y: auto;
+    font-size: 12px;
+}
+.log-entry {
+    margin: 2px 0;
+    color: #888;
+}
+#turn-indicator {
+    text-align: center;
+    margin-top: 15px;
+    font-size: 18px;
+    font-weight: bold;
+    color: #8B0000;
+}

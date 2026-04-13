@@ -1,0 +1,175 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>HIT N RUN ALLSTARS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+</head>
+<body>
+    <div id="lobby">
+        <h1>🔥 HIT N RUN ALLSTARS 🔥</h1>
+        <input type="text" id="name" placeholder="Твоё имя" value="Брат">
+        <select id="archetype">
+            <option value="Тень">Тень</option>
+            <option value="Инквизитор">Инквизитор</option>
+            <option value="Маг Крови">Маг Крови</option>
+            <option value="Жрец Света">Жрец Света</option>
+        </select>
+        <input type="text" id="room" placeholder="Код комнаты" value="arena1">
+        <button onclick="startBuildPhase()">ВЫБРАТЬ ПРЕДМЕТЫ</button>
+    </div>
+
+    <div id="build-phase" style="display:none;">
+        <h2>Выбери предметы, брат</h2>
+        <div class="item-grid">
+            {% for item_id, item in items.items() %}
+            <div class="item-card tooltip" data-item-id="{{ item_id }}">
+                <img src="{{ url_for('static', filename='images/items/' + item_id + '.png') }}" alt="{{ item.name }}" onerror="this.src='{{ url_for('static', filename='images/items/default.png') }}'">
+                <span class="item-name">{{ item.name }}</span>
+                <span class="item-stat">
+                    {% if item.damage %}⚔️ +{{ item.damage }} {% endif %}
+                    {% if item.hp %}❤️ +{{ item.hp }} {% endif %}
+                    {% if item.crit %}💥 +{{ (item.crit*100)|int }}% {% endif %}
+                    {% if item.spell_power %}🔮 +{{ (item.spell_power*100)|int }}% {% endif %}
+                </span>
+                <div class="tooltip-text">
+                    <b>{{ item.name }}</b><br>
+                    {% if item.damage %}Урон: +{{ item.damage }}<br>{% endif %}
+                    {% if item.hp %}Здоровье: +{{ item.hp }}<br>{% endif %}
+                    {% if item.crit %}Крит: +{{ (item.crit*100)|int }}%<br>{% endif %}
+                    {% if item.spell_power %}Сила заклинаний: +{{ (item.spell_power*100)|int }}%<br>{% endif %}
+                    {% if item.initiative %}Инициатива: +{{ item.initiative }}<br>{% endif %}
+                    <i>{{ item.slot }}</i>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <button onclick="confirmBuild()">НА АРЕНУ</button>
+    </div>
+
+    <div id="waiting" style="display:none;">Ожидание брата...</div>
+
+    <div id="arena" style="display:none;">
+        <div class="fighters">
+            <div class="fighter" id="fighter1"></div>
+            <div class="vs">VS</div>
+            <div class="fighter" id="fighter2"></div>
+        </div>
+        <div class="actions">
+            <button onclick="sendAction('attack')" class="btn attack">⚔️ Атака</button>
+            <button onclick="sendAction('defend')" class="btn defend">🛡️ Защита</button>
+            <button onclick="sendAction('skip')" class="btn skip">⏭️ Пропуск</button>
+        </div>
+        <div class="log" id="log"></div>
+        <div id="turn-indicator"></div>
+    </div>
+
+    <script>
+        const socket = io();
+        let mySid = null;
+        let currentTurn = null;
+        let selectedItems = [];
+
+        // === Фаза выбора предметов ===
+        function startBuildPhase() {
+            document.getElementById('lobby').style.display = 'none';
+            document.getElementById('build-phase').style.display = 'block';
+        }
+
+        document.querySelectorAll('.item-card').forEach(card => {
+            card.addEventListener('click', () => {
+                card.classList.toggle('selected');
+                const itemId = card.dataset.itemId;
+                if (card.classList.contains('selected')) {
+                    if (!selectedItems.includes(itemId)) selectedItems.push(itemId);
+                } else {
+                    selectedItems = selectedItems.filter(id => id !== itemId);
+                }
+            });
+        });
+
+        function confirmBuild() {
+            document.getElementById('build-phase').style.display = 'none';
+            document.getElementById('waiting').style.display = 'block';
+            const name = document.getElementById('name').value;
+            const archetype = document.getElementById('archetype').value;
+            const room = document.getElementById('room').value;
+            socket.emit('join', {name, archetype, room, items: selectedItems});
+        }
+
+        // === Игровой процесс ===
+        socket.on('waiting', (data) => {
+            document.getElementById('waiting').innerHTML = `Ты Игрок ${data.player}. Ждём брата...`;
+        });
+
+        socket.on('game_start', (data) => {
+            document.getElementById('waiting').style.display = 'none';
+            document.getElementById('arena').style.display = 'block';
+            mySid = socket.id;
+            currentTurn = data.current_turn;
+            updateState(data.player1, data.player2, currentTurn);
+            updateLog(data.log);
+        });
+
+        socket.on('state_update', (data) => {
+            currentTurn = data.current_turn;
+            updateState(data.player1, data.player2, currentTurn);
+            updateLog(data.log);
+        });
+
+        function updateState(p1, p2, current) {
+            const isMyTurn = (current === mySid);
+            document.getElementById('turn-indicator').innerHTML = isMyTurn ? '🔥 ТВОЙ ХОД 🔥' : '⏳ Ход противника...';
+            document.querySelectorAll('.actions button').forEach(btn => btn.disabled = !isMyTurn);
+            renderFighter('fighter1', p1);
+            renderFighter('fighter2', p2);
+        }
+
+        function renderFighter(id, data) {
+            if (!data) return;
+            let buffs = '';
+            if (data.temp_buffs?.shield) buffs += `🛡️ Щит: ${data.temp_buffs.shield} `;
+            if (data.temp_buffs?.defending) buffs += `🛡️ Защита `;
+            let equip = '';
+            if (data.equipment) {
+                equip = Object.values(data.equipment).join(', ');
+            }
+            document.getElementById(id).innerHTML = `
+                <h3>${data.name} <span>(${data.archetype})</span></h3>
+                <div>HP: ${data.hp}/${data.max_hp}</div>
+                <div class="hp-bar"><div class="hp-fill" style="width:${data.hp/data.max_hp*100}%"></div></div>
+                <div>MP: ${data.mana}/${data.max_mana}</div>
+                <div class="mp-bar"><div class="mp-fill" style="width:${data.mana/data.max_mana*100}%"></div></div>
+                <div>Концентрация: ${'⚡'.repeat(data.concentration)}</div>
+                <div>${buffs}</div>
+                <div style="font-size:12px;color:#888;">${equip}</div>
+            `;
+        }
+
+        function updateLog(logs) {
+            const el = document.getElementById('log');
+            if (logs) {
+                el.innerHTML = logs.map(l => `<div class="log-entry">${l}</div>`).join('');
+                el.scrollTop = el.scrollHeight;
+            }
+        }
+
+        function sendAction(action) {
+            socket.emit('action', {action});
+        }
+
+        socket.on('game_over', (data) => {
+            alert(`🏆 ${data.winner} ПОБЕЖДАЕТ!`);
+            location.reload();
+        });
+
+        socket.on('error', (data) => {
+            alert(`❌ ${data.text}`);
+        });
+
+        socket.on('connect', () => {
+            mySid = socket.id;
+        });
+    </script>
+</body>
+</html>
